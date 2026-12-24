@@ -13,10 +13,17 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
 const read = p => readFileSync(join(root, p), 'utf8');
 
-// Listed alphabetically by name everywhere (tool switcher, index cards, README table), whatever the order in the file.
+// Listed alphabetically by name in the README table and metadata, whatever the order in the file.
 const tools = JSON.parse(read('shared/tools.json')).sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mark = t => `<b>${esc(t.mark[0])}</b>${esc(t.mark[1])}`;
+
+// The tool switcher and index cards are grouped, in this order, and sorted by logo text within a group (it's what stands out there).
+const GROUPS = ['Data and text', 'Encoding and auth', 'Time and colour', 'Music'];
+for (const t of tools) if (!GROUPS.includes(t.group)) throw new Error(`shared/tools.json: ${t.slug} has an unknown group "${t.group}" (expected ${GROUPS.join(', ')})`);
+const groups = GROUPS.map(name => ({ name, tools: tools.filter(t => t.group === name)
+  .sort((a, b) => a.mark.join('').localeCompare(b.mark.join(''), 'en', { sensitivity: 'base' })) })).filter(g => g.tools.length);
+const indent = (lines, by) => lines.map(l => ' '.repeat(by) + l);
 
 // Where the site is deployed; used for canonical URLs, social previews and the sitemap.
 const SITE = 'https://tools.lxst.digital';
@@ -69,29 +76,44 @@ const generated = {
     if (page.slug && !self) throw new Error(`${page.path}: not listed in shared/tools.json`);
     const up = self ? '../' : '';
     const current = on => on ? ' aria-current="page"' : '';
-    const items = tools.map(t =>
-      `    <a href="${up}${t.slug}/${t.slug}.html" data-path="/${t.slug}"${current(t === self)}><span class="tm-mark">${mark(t)}</span><span class="tm-text"><span class="tm-name">${esc(t.name)}</span><span class="tm-sum">${esc(t.summary)}</span></span></a>`);
+    const item = t =>
+      `<a href="${up}${t.slug}/${t.slug}.html" data-path="/${t.slug}" data-keys="${esc(t.keywords)}"${current(t === self)}><span class="tm-mark">${mark(t)}</span><span class="tm-text"><span class="tm-name">${esc(t.name)}</span><span class="tm-sum">${esc(t.summary)}</span></span></a>`;
     return [
       `<span class="brand">`,
       `  <button type="button" class="logo logo-btn" id="toolMenuBtn" aria-expanded="false" aria-controls="toolMenu" title="Switch tool">${self ? mark(self) : '<b>LXST</b>.tools'}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`,
       `  <nav class="tool-menu" id="toolMenu" aria-label="Tools" hidden>`,
-      `    <a class="tm-all" href="${up}index.html" data-path="/"${current(!self)}>All tools</a>`,
+      `    <div class="tm-top">`,
+      `      <span class="ts-box"><input type="search" class="ts-in" id="toolMenuSearch" placeholder="Search tools" aria-label="Search tools" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><kbd class="ts-key" aria-hidden="true"></kbd></span>`,
+      `      <a class="tm-all" href="${up}index.html" data-path="/"${current(!self)}>All tools</a>`,
+      `    </div>`,
+      `    <p class="ts-status" id="toolMenuStatus" role="status"></p>`,
       `    <div class="tm-list">`,
-      ...items.map(i => `  ${i}`),
+      ...groups.flatMap((g, i) => indent([
+        `<div class="tm-group" role="group" aria-labelledby="tmGroup${i}">`,
+        `  <span class="tm-head" id="tmGroup${i}">${esc(g.name)}</span>`,
+        ...indent(g.tools.map(item), 2),
+        `</div>`,
+      ], 6)),
       `    </div>`,
       `  </nav>`,
       `</span>`,
     ].join('\n');
   },
-  // Cards on the index page.
-  'tool-cards': () => tools.map(t => [
-    `<li class="tool">`,
-    `  <span class="mark" aria-hidden="true">${mark(t)}</span>`,
-    `  <h2><a href="${t.slug}/${t.slug}.html" data-path="/${t.slug}">${esc(t.name)}</a></h2>`,
-    `  <p>${esc(t.description)}</p>`,
-    `  <span class="go" aria-hidden="true">Open →</span>`,
-    `</li>`,
-  ].join('\n')).join('\n'),
+  // Cards on the index page, in a section per group.
+  'tool-cards': () => groups.flatMap((g, i) => [
+    `<section class="tool-group" aria-labelledby="group${i}">`,
+    `  <h2 id="group${i}">${esc(g.name)}</h2>`,
+    `  <ul class="tools">`,
+    ...g.tools.flatMap(t => indent([
+      `<li class="tool" data-keys="${esc(t.keywords)}">`,
+      `  <span class="mark" aria-hidden="true">${mark(t)}</span>`,
+      `  <h3><a href="${t.slug}/${t.slug}.html" data-path="/${t.slug}">${esc(t.name)}</a></h3>`,
+      `  <p>${esc(t.summary)}</p>`,
+      `</li>`,
+    ], 4)),
+    `  </ul>`,
+    `</section>`,
+  ]).join('\n'),
   // Table in the root README.
   'tool-table': () => ['| Tool | What it does |', '| --- | --- |',
     ...tools.map(t => `| [${t.name}](${t.slug}/) | ${t.description} |`)].join('\n'),

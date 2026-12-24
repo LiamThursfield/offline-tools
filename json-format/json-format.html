@@ -165,7 +165,9 @@ header{position:sticky;top:12px;z-index:10;display:flex;align-items:center;gap:6
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 28px hsl(0 0% 0% / .28),0 2px 6px hsl(0 0% 0% / .12)}
 .tool-menu[hidden]{display:none}
 .tm-list{columns:280px 3;column-gap:4px}
-.tm-list a{break-inside:avoid;margin-bottom:2px}
+.tm-group{break-inside:avoid;padding-bottom:6px}
+.tm-group a{margin-bottom:2px}
+.tm-head{display:block;padding:8px 10px 4px;color:var(--muted);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .tool-menu a{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:calc(var(--radius) - 4px);color:var(--ink);text-decoration:none}
 .tool-menu a:hover,.tool-menu a:focus-visible{background:var(--hover);outline:none}
 .tool-menu a:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -175,7 +177,21 @@ header{position:sticky;top:12px;z-index:10;display:flex;align-items:center;gap:6
 .tm-text{display:flex;flex-direction:column;line-height:1.3}
 .tm-name{font-weight:600;font-size:.9rem}
 .tm-sum{color:var(--muted);font-size:.8rem}
-.tool-menu a.tm-all{margin-bottom:4px;border-bottom:1px solid var(--line);border-radius:calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0;padding-bottom:10px;color:var(--accent-text);font-weight:600;font-size:.85rem}
+.tm-top{position:sticky;top:-6px;z-index:1;display:flex;align-items:center;gap:6px;margin:-6px -6px 0;padding:10px 10px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tm-top .ts-box{flex:1;min-width:0}
+.tool-menu a.tm-all{flex-shrink:0;padding:8px 12px;color:var(--accent-text);font-weight:600;font-size:.85rem}
+.tool-menu a.ts-best{background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 55%,var(--line))}
+/* tool search: in the switcher on every page, and above the cards on the index */
+.ts-box{position:relative;display:flex;align-items:center}
+.ts-box .ts-in{width:100%;margin:0;padding:8px 14px;border:1px solid var(--line);border-radius:var(--pill);background:var(--surface);color:var(--ink);font:inherit;font-size:.92rem;letter-spacing:inherit;-webkit-appearance:none;appearance:none}
+.ts-box .ts-in::placeholder{color:var(--muted);opacity:1}
+.ts-box .ts-in:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+.ts-key{position:absolute;right:12px;padding:1px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);font:600 .72rem/1.5 var(--sans);pointer-events:none}
+.ts-in:not(:placeholder-shown) + .ts-key,.ts-key:empty{display:none}
+.ts-status{margin:0;padding:16px 10px;color:var(--muted);font-size:.9rem}
+.ts-status:not(.none){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tool-menu [hidden],.tool-group[hidden],.tool[hidden]{display:none}
+@media (pointer:coarse){.ts-key{display:none}.ts-box .ts-in{font-size:16px}}
 /* /shared:chrome.css */
 .actions{display:flex;gap:2px;margin-left:auto}
 .nav{border:0;background:none;border-radius:var(--pill);padding:7px 14px;font-weight:600;font-size:.92rem;transition:background .3s,color .3s}
@@ -329,24 +345,40 @@ textarea::placeholder{color:var(--muted);opacity:.8}
     <span class="brand">
       <button type="button" class="logo logo-btn" id="toolMenuBtn" aria-expanded="false" aria-controls="toolMenu" title="Switch tool"><b>JSON</b>.format<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <nav class="tool-menu" id="toolMenu" aria-label="Tools" hidden>
-        <a class="tm-all" href="../index.html" data-path="/">All tools</a>
+        <div class="tm-top">
+          <span class="ts-box"><input type="search" class="ts-in" id="toolMenuSearch" placeholder="Search tools" aria-label="Search tools" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><kbd class="ts-key" aria-hidden="true"></kbd></span>
+          <a class="tm-all" href="../index.html" data-path="/">All tools</a>
+        </div>
+        <p class="ts-status" id="toolMenuStatus" role="status"></p>
         <div class="tm-list">
-          <a href="../ascii-table/ascii-table.html" data-path="/ascii-table"><span class="tm-mark"><b>ASCII</b>.table</span><span class="tm-text"><span class="tm-name">ASCII table converter</span><span class="tm-sum">Turn CLI tables into Markdown or CSV</span></span></a>
-          <a href="../basic-auth/basic-auth.html" data-path="/basic-auth"><span class="tm-mark"><b>BASIC</b>.auth</span><span class="tm-text"><span class="tm-name">Basic auth generator</span><span class="tm-sum">Build and decode Basic auth headers</span></span></a>
-          <a href="../bpm-tapper/bpm-tapper.html" data-path="/bpm-tapper"><span class="tm-mark"><b>BPM</b>.tap</span><span class="tm-text"><span class="tm-name">BPM tapper</span><span class="tm-sum">Tap along to find a song's tempo</span></span></a>
-          <a href="../hex-oklch/hex-oklch.html" data-path="/hex-oklch"><span class="tm-mark"><b>HEX</b>.oklch</span><span class="tm-text"><span class="tm-name">Colour converter</span><span class="tm-sum">Convert colours and check contrast</span></span></a>
-          <a href="../cron/cron.html" data-path="/cron"><span class="tm-mark"><b>CRON</b>.tab</span><span class="tm-text"><span class="tm-name">Cron explainer</span><span class="tm-sum">Explain cron schedules and list next runs</span></span></a>
-          <a href="../csv-json/csv-json.html" data-path="/csv-json"><span class="tm-mark"><b>CSV</b>.json</span><span class="tm-text"><span class="tm-name">CSV ⇄ JSON converter</span><span class="tm-sum">Convert between CSV and JSON</span></span></a>
-          <a href="../encode/encode.html" data-path="/encode"><span class="tm-mark"><b>ENC</b>.decode</span><span class="tm-text"><span class="tm-name">Encoder/decoder</span><span class="tm-sum">Encode and decode Base64, URLs, HTML and more</span></span></a>
-          <a href="../gzip/gzip.html" data-path="/gzip"><span class="tm-mark"><b>GZIP</b>.tool</span><span class="tm-text"><span class="tm-name">Gzip helper</span><span class="tm-sum">Compress and decompress gzip data</span></span></a>
-          <a href="../json-diff/json-diff.html" data-path="/json-diff"><span class="tm-mark"><b>JSON</b>.diff</span><span class="tm-text"><span class="tm-name">JSON diff</span><span class="tm-sum">Compare two JSON documents</span></span></a>
-          <a href="../json-format/json-format.html" data-path="/json-format" aria-current="page"><span class="tm-mark"><b>JSON</b>.format</span><span class="tm-text"><span class="tm-name">JSON formatter</span><span class="tm-sum">Format, validate and explore JSON</span></span></a>
-          <a href="../jwt/jwt.html" data-path="/jwt"><span class="tm-mark"><b>JWT</b>.decode</span><span class="tm-text"><span class="tm-name">JWT decoder</span><span class="tm-sum">Decode JWTs and check their signatures</span></span></a>
-          <a href="../meeting-time/meeting-time.html" data-path="/meeting-time"><span class="tm-mark"><b>MEET</b>.time</span><span class="tm-text"><span class="tm-name">Meeting time finder</span><span class="tm-sum">Find a meeting time across time zones</span></span></a>
-          <a href="../metronome/metronome.html" data-path="/metronome"><span class="tm-mark"><b>METRO</b>.nome</span><span class="tm-text"><span class="tm-name">Metronome</span><span class="tm-sum">Keep time with accents and tap tempo</span></span></a>
-          <a href="../regex/regex.html" data-path="/regex"><span class="tm-mark"><b>REGEX</b>.test</span><span class="tm-text"><span class="tm-name">Regex tester</span><span class="tm-sum">Test regular expressions and replacements</span></span></a>
-          <a href="../text-diff/text-diff.html" data-path="/text-diff"><span class="tm-mark"><b>TEXT</b>.diff</span><span class="tm-text"><span class="tm-name">Text diff</span><span class="tm-sum">Compare two texts line by line and word by word</span></span></a>
-          <a href="../timestamp/timestamp.html" data-path="/timestamp"><span class="tm-mark"><b>TIME</b>.stamp</span><span class="tm-text"><span class="tm-name">Timestamp converter</span><span class="tm-sum">Convert Unix times, ISO 8601 and time zones</span></span></a>
+          <div class="tm-group" role="group" aria-labelledby="tmGroup0">
+            <span class="tm-head" id="tmGroup0">Data and text</span>
+            <a href="../ascii-table/ascii-table.html" data-path="/ascii-table" data-keys="cli terminal markdown csv tsv psql mysql postgres docker kubectl box drawing columns convert"><span class="tm-mark"><b>ASCII</b>.table</span><span class="tm-text"><span class="tm-name">ASCII table converter</span><span class="tm-sum">Turn CLI tables into Markdown or CSV</span></span></a>
+            <a href="../csv-json/csv-json.html" data-path="/csv-json" data-keys="convert tsv delimiter spreadsheet excel table parse"><span class="tm-mark"><b>CSV</b>.json</span><span class="tm-text"><span class="tm-name">CSV ⇄ JSON converter</span><span class="tm-sum">Convert between CSV and JSON</span></span></a>
+            <a href="../json-diff/json-diff.html" data-path="/json-diff" data-keys="compare difference changes patch merge"><span class="tm-mark"><b>JSON</b>.diff</span><span class="tm-text"><span class="tm-name">JSON diff</span><span class="tm-sum">Compare two JSON documents</span></span></a>
+            <a href="../json-format/json-format.html" data-path="/json-format" data-keys="json formatter prettify pretty print beautify minify validate lint repair fix tree viewer query path" aria-current="page"><span class="tm-mark"><b>JSON</b>.format</span><span class="tm-text"><span class="tm-name">JSON formatter</span><span class="tm-sum">Format, validate and explore JSON</span></span></a>
+            <a href="../regex/regex.html" data-path="/regex" data-keys="regexp regular expression pattern match replace capture groups javascript"><span class="tm-mark"><b>REGEX</b>.test</span><span class="tm-text"><span class="tm-name">Regex tester</span><span class="tm-sum">Test regular expressions and replacements</span></span></a>
+            <a href="../text-diff/text-diff.html" data-path="/text-diff" data-keys="compare difference changes patch unified files"><span class="tm-mark"><b>TEXT</b>.diff</span><span class="tm-text"><span class="tm-name">Text diff</span><span class="tm-sum">Compare two texts line by line and word by word</span></span></a>
+          </div>
+          <div class="tm-group" role="group" aria-labelledby="tmGroup1">
+            <span class="tm-head" id="tmGroup1">Encoding and auth</span>
+            <a href="../basic-auth/basic-auth.html" data-path="/basic-auth" data-keys="authorization authentication header username password credentials http curl login base64"><span class="tm-mark"><b>BASIC</b>.auth</span><span class="tm-text"><span class="tm-name">Basic auth generator</span><span class="tm-sum">Build and decode Basic auth headers</span></span></a>
+            <a href="../encode/encode.html" data-path="/encode" data-keys="encode decode base64 b64 url uri percent html entities hex unicode escape unescape string data query"><span class="tm-mark"><b>ENC</b>.decode</span><span class="tm-text"><span class="tm-name">Encoder/decoder</span><span class="tm-sum">Encode and decode Base64, URLs, HTML and more</span></span></a>
+            <a href="../gzip/gzip.html" data-path="/gzip" data-keys="gunzip gz compress decompress zip unzip zlib deflate inflate"><span class="tm-mark"><b>GZIP</b>.tool</span><span class="tm-text"><span class="tm-name">Gzip helper</span><span class="tm-sum">Compress and decompress gzip data</span></span></a>
+            <a href="../jwt/jwt.html" data-path="/jwt" data-keys="json web token jws bearer claims signature verify auth hs256 rs256 es256 jwk oauth"><span class="tm-mark"><b>JWT</b>.decode</span><span class="tm-text"><span class="tm-name">JWT decoder</span><span class="tm-sum">Decode JWTs and check their signatures</span></span></a>
+          </div>
+          <div class="tm-group" role="group" aria-labelledby="tmGroup2">
+            <span class="tm-head" id="tmGroup2">Time and colour</span>
+            <a href="../cron/cron.html" data-path="/cron" data-keys="crontab schedule job quartz aws eventbridge daily next run"><span class="tm-mark"><b>CRON</b>.tab</span><span class="tm-text"><span class="tm-name">Cron explainer</span><span class="tm-sum">Explain cron schedules and list next runs</span></span></a>
+            <a href="../hex-oklch/hex-oklch.html" data-path="/hex-oklch" data-keys="color colors colours rgb rgba hsl hwb oklab css picker palette contrast wcag accessibility a11y gamut"><span class="tm-mark"><b>HEX</b>.oklch</span><span class="tm-text"><span class="tm-name">Colour converter</span><span class="tm-sum">Convert colours and check contrast</span></span></a>
+            <a href="../meeting-time/meeting-time.html" data-path="/meeting-time" data-keys="timezone zones working hours schedule calendar world clock overlap call"><span class="tm-mark"><b>MEET</b>.time</span><span class="tm-text"><span class="tm-name">Meeting time finder</span><span class="tm-sum">Find a meeting time across time zones</span></span></a>
+            <a href="../timestamp/timestamp.html" data-path="/timestamp" data-keys="epoch unix date timezone utc gmt iso 8601 rfc 2822 milliseconds seconds now clock"><span class="tm-mark"><b>TIME</b>.stamp</span><span class="tm-text"><span class="tm-name">Timestamp converter</span><span class="tm-sum">Convert Unix times, ISO 8601 and time zones</span></span></a>
+          </div>
+          <div class="tm-group" role="group" aria-labelledby="tmGroup3">
+            <span class="tm-head" id="tmGroup3">Music</span>
+            <a href="../bpm-tapper/bpm-tapper.html" data-path="/bpm-tapper" data-keys="tempo beats per minute tap song dj music counter"><span class="tm-mark"><b>BPM</b>.tap</span><span class="tm-text"><span class="tm-name">BPM tapper</span><span class="tm-sum">Tap along to find a song's tempo</span></span></a>
+            <a href="../metronome/metronome.html" data-path="/metronome" data-keys="tempo bpm beat click rhythm practice music"><span class="tm-mark"><b>METRO</b>.nome</span><span class="tm-text"><span class="tm-name">Metronome</span><span class="tm-sum">Keep time with accents and tap tempo</span></span></a>
+          </div>
         </div>
       </nav>
     </span>
@@ -445,17 +477,68 @@ textarea::placeholder{color:var(--muted);opacity:.8}
     applyTheme(savedTheme()); // sets the picker and the footer's theme credit
   })();
 
-  /* Tool switcher: the logo opens a list of the other tools (disclosure pattern). */
+  /* Tool search: filters a list of tools by name, logo text, summary and keywords (data-keys). Every word typed has to match.
+     The best match is marked, and Enter opens it. Used by the tool switcher and the index page. */
+  function toolSearch(input, items, groups, status) {
+    const words = s => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const text = (el, sel) => el.querySelector(sel).textContent;
+    const index = items.map(el => ({
+      el, link: el.matches('a') ? el : el.querySelector('a'),
+      fields: [[words(text(el, '.tm-mark b, .mark b')), 5], [words(text(el, '.tm-mark, .mark') + ' ' + text(el, '.tm-name, h3')), 4],
+        [words(el.dataset.keys), 3], [words(text(el, '.tm-sum, p')), 1]],
+    }));
+    // Whole words beat the start of a word, which beats the middle of one. Matching in several fields adds up.
+    const score = (fields, w) => fields.reduce((sum, [list, weight]) => sum + Math.max(0, ...list.map(x =>
+      x === w ? weight * 10 : x.startsWith(w) ? weight * 5 : w.length > 2 && x.includes(w) ? weight : 0)), 0);
+    let best = null;
+    const update = () => {
+      const query = words(input.value);
+      let count = 0, top = 0; best = null;
+      for (const { el, link, fields } of index) {
+        const scores = query.map(w => score(fields, w)), hit = scores.every(Boolean), total = scores.reduce((a, b) => a + b, 0);
+        el.hidden = !hit;
+        if (hit) count++;
+        if (hit && total > top) { top = total; best = { el, link }; }
+      }
+      for (const { el } of index) el.classList.toggle('ts-best', el === best?.el);
+      for (const g of groups) g.hidden = !g.querySelector('[data-keys]:not([hidden])');
+      status.classList.toggle('none', !count);
+      status.textContent = !query.length ? '' : count ? `${count} ${count === 1 ? 'tool' : 'tools'} found. Enter opens ${text(best.el, '.tm-name, h3')}.` : `No tools match “${input.value.trim()}”.`;
+    };
+    input.addEventListener('input', update);
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      best?.link.click();
+    });
+    return { update, clear: () => { input.value = ''; update(); } };
+  }
+
+  /* Tool switcher: the logo opens a searchable list of the other tools (disclosure pattern). Cmd/Ctrl+K opens it from anywhere. */
   (() => {
     const brand = document.querySelector('.brand'), btn = document.getElementById('toolMenuBtn'), menu = document.getElementById('toolMenu');
     if (!brand || !btn || !menu) return;
-    const links = [...menu.querySelectorAll('a')];
-    const setOpen = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
-    btn.addEventListener('click', () => setOpen(menu.hidden));
+    const input = document.getElementById('toolMenuSearch'), pageInput = document.getElementById('toolSearch');
+    const tools = [...menu.querySelectorAll('.tm-group a')];
+    const search = toolSearch(input, tools, [...menu.querySelectorAll('.tm-group')], document.getElementById('toolMenuStatus'));
+    const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+    if (!pageInput) menu.querySelector('.ts-key').textContent = isMac ? '⌘K' : 'Ctrl K';
+    let returnTo = btn; // where focus goes when the menu is closed from the keyboard
+    const setOpen = open => {
+      if (open && menu.hidden) { search.clear(); menu.scrollTop = 0; }
+      menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    };
+    const close = () => { setOpen(false); returnTo.focus({ preventScroll: true }); };
+    btn.addEventListener('click', () => {
+      returnTo = btn;
+      setOpen(menu.hidden);
+      // On touch screens, focusing the search box would cover the list with the keyboard.
+      if (!menu.hidden && !matchMedia('(pointer:coarse)').matches) input.focus();
+    });
     // Left/right move to the nearest link in the neighbouring column (the list flows down columns).
-    const across = (i, dir) => {
+    const across = (links, i, dir) => {
       const from = links[i].getBoundingClientRect();
-      let best, bestDist = Infinity;
+      let best = i, bestDist = Infinity;
       links.forEach((a, j) => {
         const r = a.getBoundingClientRect();
         if (dir * (r.left - from.left) < 8) return;
@@ -465,17 +548,39 @@ textarea::placeholder{color:var(--muted);opacity:.8}
       return best;
     };
     brand.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); return; }
-      const i = links.indexOf(document.activeElement);
-      const to = e.target === btn ? { ArrowDown: 0, ArrowUp: links.length - 1 }[e.key]
-        : i < 0 ? undefined : { ArrowDown: (i + 1) % links.length, ArrowUp: (i - 1 + links.length) % links.length, Home: 0, End: links.length - 1,
-          ArrowRight: across(i, 1), ArrowLeft: across(i, -1) }[e.key];
-      if (to === undefined) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); close(); return; }
+      const down = e.key === 'ArrowDown', up = e.key === 'ArrowUp';
+      let to;
+      if (e.target === btn) {
+        if (!down && !up) return;
+        returnTo = btn; setOpen(true);
+        to = down ? input : tools.at(-1);
+      } else {
+        const links = tools.filter(a => !a.hidden), i = links.indexOf(e.target);
+        if (e.target === input) to = down ? links[0] : up ? links.at(-1) : undefined;
+        else if (i >= 0) to = { ArrowDown: links[(i + 1) % links.length], ArrowUp: links[i - 1] || input, Home: links[0], End: links.at(-1),
+          ArrowRight: links[across(links, i, 1)], ArrowLeft: links[across(links, i, -1)] }[e.key];
+      }
+      if (!to) return;
       e.preventDefault(); e.stopPropagation();
-      setOpen(true); links[to].focus();
+      to.focus();
     });
-    brand.addEventListener('focusout', e => { if (!brand.contains(e.relatedTarget)) setOpen(false); });
+    // Focus going nowhere (null) isn't leaving: Safari does that when a link in the menu is clicked. Clicks outside are handled below.
+    brand.addEventListener('focusout', e => { if (e.relatedTarget && !brand.contains(e.relatedTarget)) setOpen(false); });
     document.addEventListener('pointerdown', e => { if (!menu.hidden && !brand.contains(e.target)) setOpen(false); });
+
+    // The index has its own search box, so the shortcut goes there instead.
+    document.addEventListener('keydown', e => {
+      if (e.key.toLowerCase() !== 'k' || !(isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) || e.altKey || e.shiftKey) return;
+      if (document.querySelector('dialog:modal')) return;
+      e.preventDefault();
+      if (pageInput) { setOpen(false); pageInput.focus(); pageInput.select(); return; }
+      if (!menu.hidden) return close();
+      const from = document.activeElement;
+      returnTo = from && from !== document.body ? from : btn;
+      setOpen(true); input.focus();
+    });
   })();
   </script>
   <!-- /shared:footer.html -->

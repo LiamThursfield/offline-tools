@@ -16,17 +16,68 @@ if (/^https?:$/.test(location.protocol)) document.querySelectorAll('a[data-path]
   applyTheme(savedTheme()); // sets the picker and the footer's theme credit
 })();
 
-/* Tool switcher: the logo opens a list of the other tools (disclosure pattern). */
+/* Tool search: filters a list of tools by name, logo text, summary and keywords (data-keys). Every word typed has to match.
+   The best match is marked, and Enter opens it. Used by the tool switcher and the index page. */
+function toolSearch(input, items, groups, status) {
+  const words = s => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const text = (el, sel) => el.querySelector(sel).textContent;
+  const index = items.map(el => ({
+    el, link: el.matches('a') ? el : el.querySelector('a'),
+    fields: [[words(text(el, '.tm-mark b, .mark b')), 5], [words(text(el, '.tm-mark, .mark') + ' ' + text(el, '.tm-name, h3')), 4],
+      [words(el.dataset.keys), 3], [words(text(el, '.tm-sum, p')), 1]],
+  }));
+  // Whole words beat the start of a word, which beats the middle of one. Matching in several fields adds up.
+  const score = (fields, w) => fields.reduce((sum, [list, weight]) => sum + Math.max(0, ...list.map(x =>
+    x === w ? weight * 10 : x.startsWith(w) ? weight * 5 : w.length > 2 && x.includes(w) ? weight : 0)), 0);
+  let best = null;
+  const update = () => {
+    const query = words(input.value);
+    let count = 0, top = 0; best = null;
+    for (const { el, link, fields } of index) {
+      const scores = query.map(w => score(fields, w)), hit = scores.every(Boolean), total = scores.reduce((a, b) => a + b, 0);
+      el.hidden = !hit;
+      if (hit) count++;
+      if (hit && total > top) { top = total; best = { el, link }; }
+    }
+    for (const { el } of index) el.classList.toggle('ts-best', el === best?.el);
+    for (const g of groups) g.hidden = !g.querySelector('[data-keys]:not([hidden])');
+    status.classList.toggle('none', !count);
+    status.textContent = !query.length ? '' : count ? `${count} ${count === 1 ? 'tool' : 'tools'} found. Enter opens ${text(best.el, '.tm-name, h3')}.` : `No tools match “${input.value.trim()}”.`;
+  };
+  input.addEventListener('input', update);
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    best?.link.click();
+  });
+  return { update, clear: () => { input.value = ''; update(); } };
+}
+
+/* Tool switcher: the logo opens a searchable list of the other tools (disclosure pattern). Cmd/Ctrl+K opens it from anywhere. */
 (() => {
   const brand = document.querySelector('.brand'), btn = document.getElementById('toolMenuBtn'), menu = document.getElementById('toolMenu');
   if (!brand || !btn || !menu) return;
-  const links = [...menu.querySelectorAll('a')];
-  const setOpen = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
-  btn.addEventListener('click', () => setOpen(menu.hidden));
+  const input = document.getElementById('toolMenuSearch'), pageInput = document.getElementById('toolSearch');
+  const tools = [...menu.querySelectorAll('.tm-group a')];
+  const search = toolSearch(input, tools, [...menu.querySelectorAll('.tm-group')], document.getElementById('toolMenuStatus'));
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  if (!pageInput) menu.querySelector('.ts-key').textContent = isMac ? '⌘K' : 'Ctrl K';
+  let returnTo = btn; // where focus goes when the menu is closed from the keyboard
+  const setOpen = open => {
+    if (open && menu.hidden) { search.clear(); menu.scrollTop = 0; }
+    menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+  };
+  const close = () => { setOpen(false); returnTo.focus({ preventScroll: true }); };
+  btn.addEventListener('click', () => {
+    returnTo = btn;
+    setOpen(menu.hidden);
+    // On touch screens, focusing the search box would cover the list with the keyboard.
+    if (!menu.hidden && !matchMedia('(pointer:coarse)').matches) input.focus();
+  });
   // Left/right move to the nearest link in the neighbouring column (the list flows down columns).
-  const across = (i, dir) => {
+  const across = (links, i, dir) => {
     const from = links[i].getBoundingClientRect();
-    let best, bestDist = Infinity;
+    let best = i, bestDist = Infinity;
     links.forEach((a, j) => {
       const r = a.getBoundingClientRect();
       if (dir * (r.left - from.left) < 8) return;
@@ -36,16 +87,38 @@ if (/^https?:$/.test(location.protocol)) document.querySelectorAll('a[data-path]
     return best;
   };
   brand.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); return; }
-    const i = links.indexOf(document.activeElement);
-    const to = e.target === btn ? { ArrowDown: 0, ArrowUp: links.length - 1 }[e.key]
-      : i < 0 ? undefined : { ArrowDown: (i + 1) % links.length, ArrowUp: (i - 1 + links.length) % links.length, Home: 0, End: links.length - 1,
-        ArrowRight: across(i, 1), ArrowLeft: across(i, -1) }[e.key];
-    if (to === undefined) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); close(); return; }
+    const down = e.key === 'ArrowDown', up = e.key === 'ArrowUp';
+    let to;
+    if (e.target === btn) {
+      if (!down && !up) return;
+      returnTo = btn; setOpen(true);
+      to = down ? input : tools.at(-1);
+    } else {
+      const links = tools.filter(a => !a.hidden), i = links.indexOf(e.target);
+      if (e.target === input) to = down ? links[0] : up ? links.at(-1) : undefined;
+      else if (i >= 0) to = { ArrowDown: links[(i + 1) % links.length], ArrowUp: links[i - 1] || input, Home: links[0], End: links.at(-1),
+        ArrowRight: links[across(links, i, 1)], ArrowLeft: links[across(links, i, -1)] }[e.key];
+    }
+    if (!to) return;
     e.preventDefault(); e.stopPropagation();
-    setOpen(true); links[to].focus();
+    to.focus();
   });
-  brand.addEventListener('focusout', e => { if (!brand.contains(e.relatedTarget)) setOpen(false); });
+  // Focus going nowhere (null) isn't leaving: Safari does that when a link in the menu is clicked. Clicks outside are handled below.
+  brand.addEventListener('focusout', e => { if (e.relatedTarget && !brand.contains(e.relatedTarget)) setOpen(false); });
   document.addEventListener('pointerdown', e => { if (!menu.hidden && !brand.contains(e.target)) setOpen(false); });
+
+  // The index has its own search box, so the shortcut goes there instead.
+  document.addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'k' || !(isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) || e.altKey || e.shiftKey) return;
+    if (document.querySelector('dialog:modal')) return;
+    e.preventDefault();
+    if (pageInput) { setOpen(false); pageInput.focus(); pageInput.select(); return; }
+    if (!menu.hidden) return close();
+    const from = document.activeElement;
+    returnTo = from && from !== document.body ? from : btn;
+    setOpen(true); input.focus();
+  });
 })();
 </script>

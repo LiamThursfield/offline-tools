@@ -35,7 +35,7 @@ Open the tool's `.html` file in any modern browser, by double-clicking it or dra
 
 Each tool follows the same conventions so the collection stays easy to use and maintain:
 
-- **One folder per tool**, named in kebab-case, containing a single `<tool-name>.html` file and a `README.md` covering the tool's features and usage. Add it to `shared/tools.json` (slug, name, logo text, a short summary for the tool switcher and a description for the index; tools are listed alphabetically by name everywhere, so keep the file in that order too), add a pair of rewrites to `_redirects` in the same order (see [Deployment](#deployment)), then run the [sync script](#shared-snippets).
+- **One folder per tool**, named in kebab-case, containing a single `<tool-name>.html` file and a `README.md` covering the tool's features and usage. Add it to `shared/tools.json` (slug, name, logo text, a group, a short summary for the tool switcher and index cards, search keywords such as synonyms and formats that aren't in the name or summary, and a longer description for this README and search engines). The groups and their order are `GROUPS` in `scripts/sync-shared.mjs`; tools are sorted by logo text within a group, and by name in the table above. Then add a pair of rewrites to `_redirects` (see [Deployment](#deployment)) and run the [sync script](#shared-snippets).
 - **Fully self-contained.** Inline all CSS and JS. No CDNs, web fonts, external requests or build step. The file has to keep working with no network.
 - **No uploads.** Process all data in the browser. `localStorage` is for preferences such as the theme, and for user content only when the user explicitly saves it (for example JSON diff's saved comparisons). Never store user content silently.
 - **Keep logic separate from the UI.** Put the core logic in its own `<script>` as pure functions with no DOM access, so it can be tested on its own (JSON diff exports it via `module.exports` when loaded in Node).
@@ -60,9 +60,9 @@ CSS and JS use `/* shared:NAME */ … /* /shared:NAME */`. A page only gets the 
 | `theme.js` | `shared/theme.js`: theme list, saving and applying the theme | A `<script>` at the top of every page's `<head>` |
 | `themes.css` | `shared/themes.css`: one block of base tokens per theme | Top of every page's `<style>` |
 | `chrome.css` | `shared/chrome.css` | Every page's `<style>` |
-| `footer.html` | `shared/footer.html`, footer plus the link, theme-picker and tool-switcher script | End of `.wrap` on every page |
-| `brand` | Generated from `shared/tools.json`: logo and tool switcher | Every page's `<header>` |
-| `tool-cards` | Generated from `shared/tools.json` | `index.html` |
+| `footer.html` | `shared/footer.html`, footer plus the link, theme-picker, tool-search and tool-switcher script | End of `.wrap` on every page |
+| `brand` | Generated from `shared/tools.json`: logo and searchable, grouped tool switcher | Every page's `<header>` |
+| `tool-cards` | Generated from `shared/tools.json`: a section of cards per group | `index.html` |
 | `tool-table` | Generated from `shared/tools.json` | This README |
 | `sitemap` | Generated from `shared/tools.json` | `sitemap.xml` |
 
